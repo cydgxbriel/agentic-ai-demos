@@ -1,0 +1,55 @@
+{
+  "name": "document_review",
+  "description": "Triage a document with a LangGraph agent, then auto-post or route to a human.",
+  "version": 1,
+  "schemaVersion": 2,
+  "inputParameters": ["document_text"],
+  "tasks": [
+    {
+      "name": "analyze_document",
+      "taskReferenceName": "analyze",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "document_text": "${workflow.input.document_text}"
+      }
+    },
+    {
+      "name": "route_decision",
+      "taskReferenceName": "route",
+      "type": "SWITCH",
+      "evaluatorType": "value-param",
+      "expression": "decision",
+      "inputParameters": {
+        "decision": "${analyze.output.decision}"
+      },
+      "decisionCases": {
+        "needs_review": [
+          {
+            "name": "human_review",
+            "taskReferenceName": "human_review",
+            "type": "HUMAN",
+            "inputParameters": {
+              "summary": "${analyze.output.summary}",
+              "risk": "${analyze.output.risk}"
+            }
+          }
+        ]
+      },
+      "defaultCase": [
+        {
+          "name": "auto_post",
+          "taskReferenceName": "auto_post",
+          "type": "SIMPLE",
+          "inputParameters": {
+            "summary": "${analyze.output.summary}"
+          }
+        }
+      ]
+    }
+  ],
+  "outputParameters": {
+    "decision": "${analyze.output.decision}",
+    "risk": "${analyze.output.risk}"
+  },
+  "ownerEmail": "cyd.goncalves@example.com"
+}
